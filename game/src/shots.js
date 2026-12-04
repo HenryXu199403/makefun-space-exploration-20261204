@@ -24,7 +24,7 @@ function steer(ship, target) {
 function errand(game) {
   if (game.world.beacons.every((beacon) => beacon.lit)) return game.world.gate;
   const beacon = nearestDarkBeacon(game.world.beacons, game.ship.x, game.ship.y);
-  if (beacon && game.ember >= beacon.cost + 5) return beacon;
+  if (beacon && game.ember >= beacon.cost + 2) return beacon;
   return nearestBody(game.world.catalog, game.ship.x, game.ship.y) ?? beacon;
 }
 

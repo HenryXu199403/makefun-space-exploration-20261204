@@ -12,6 +12,7 @@ export function createShip(x, y) {
     thrusting: false,
     glint: 0,
     docked: null,   // the ring currently held, for the interface
+    trail: [],      // last 0.6s of positions, newest last, for the wake
   };
 }
 
@@ -43,6 +44,11 @@ export function stepShip(ship, input, dt, driveReady) {
 
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
+
+  // The wake: one sample every other step, so 0.6s of travel stays on screen.
+  ship.trail.push({ x: ship.x, y: ship.y, t: 0.6 });
+  for (const point of ship.trail) point.t -= dt;
+  while (ship.trail.length > 0 && ship.trail[0].t <= 0) ship.trail.shift();
 
   // The chart has edges; the hull keeps inside them rather than leaving the paper.
   const margin = SHIP.radius + 4;

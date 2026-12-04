@@ -18,20 +18,20 @@ export const BODY_KINDS = {
 
 /** Fourteen bodies, laid out so a route out to the gate can pass most of them. */
 export const BODIES = [
-  { id: 'cinder', name: 'Cinder Hold', kind: 'wreck', grade: 2, yield: 4, x: 560, y: 520, radius: 26 },
-  { id: 'shoal', name: 'Meridian Run', kind: 'miningBelt', grade: 1, yield: 3, x: 900, y: 380, radius: 34 },
-  { id: 'kelp', name: 'Kelp Nebula', kind: 'nebula', grade: 1, yield: 3, x: 1180, y: 560, radius: 40 },
-  { id: 'bell', name: 'Hollow Bell', kind: 'pulsar', grade: 3, yield: 6, x: 1520, y: 340, radius: 20 },
-  { id: 'ashfall', name: 'Ashfall Moon', kind: 'moon', grade: 2, yield: 4, x: 700, y: 900, radius: 30 },
-  { id: 'sable', name: 'Sable Reach', kind: 'ringedGiant', grade: 3, yield: 6, x: 1420, y: 1250, radius: 36 },
-  { id: 'glass', name: 'Glass Comet', kind: 'comet', grade: 2, yield: 4, x: 1880, y: 560, radius: 22 },
-  { id: 'verge', name: 'Twin Verge', kind: 'binary', grade: 3, yield: 6, x: 2050, y: 900, radius: 24 },
-  { id: 'reliquary', name: 'Reliquary', kind: 'relay', grade: 1, yield: 3, x: 980, y: 1180, radius: 22 },
-  { id: 'nursery', name: 'Lanterns', kind: 'nursery', grade: 2, yield: 4, x: 1720, y: 1400, radius: 38 },
-  { id: 'quiet', name: 'Quiet Salt', kind: 'dustCloud', grade: 1, yield: 3, x: 420, y: 1120, radius: 42 },
-  { id: 'orrery', name: 'Orrery Wreck', kind: 'wreck', grade: 2, yield: 4, x: 2100, y: 420, radius: 28 },
-  { id: 'echo', name: 'Long Echo', kind: 'pulsar', grade: 2, yield: 4, x: 2260, y: 1350, radius: 18 },
-  { id: 'court', name: 'Pale Court', kind: 'iceGiant', grade: 1, yield: 3, x: 1600, y: 880, radius: 32 },
+  { id: 'cinder', name: 'Cinder Hold', kind: 'wreck', grade: 2, yield: 7, x: 560, y: 520, radius: 26 },
+  { id: 'shoal', name: 'Meridian Run', kind: 'miningBelt', grade: 1, yield: 5, x: 900, y: 380, radius: 34 },
+  { id: 'kelp', name: 'Kelp Nebula', kind: 'nebula', grade: 1, yield: 5, x: 1180, y: 560, radius: 40 },
+  { id: 'bell', name: 'Hollow Bell', kind: 'pulsar', grade: 3, yield: 10, x: 1520, y: 340, radius: 20 },
+  { id: 'ashfall', name: 'Ashfall Moon', kind: 'moon', grade: 2, yield: 7, x: 700, y: 900, radius: 30 },
+  { id: 'sable', name: 'Sable Reach', kind: 'ringedGiant', grade: 3, yield: 10, x: 1420, y: 1250, radius: 36 },
+  { id: 'glass', name: 'Glass Comet', kind: 'comet', grade: 2, yield: 7, x: 1880, y: 560, radius: 22 },
+  { id: 'verge', name: 'Twin Verge', kind: 'binary', grade: 3, yield: 10, x: 2050, y: 900, radius: 24 },
+  { id: 'reliquary', name: 'Reliquary', kind: 'relay', grade: 1, yield: 5, x: 980, y: 1180, radius: 22 },
+  { id: 'nursery', name: 'Lanterns', kind: 'nursery', grade: 2, yield: 7, x: 1720, y: 1400, radius: 38 },
+  { id: 'quiet', name: 'Quiet Salt', kind: 'dustCloud', grade: 1, yield: 5, x: 420, y: 1120, radius: 42 },
+  { id: 'orrery', name: 'Orrery Wreck', kind: 'wreck', grade: 2, yield: 7, x: 2100, y: 420, radius: 28 },
+  { id: 'echo', name: 'Long Echo', kind: 'pulsar', grade: 2, yield: 7, x: 2260, y: 1350, radius: 18 },
+  { id: 'court', name: 'Pale Court', kind: 'iceGiant', grade: 1, yield: 5, x: 1600, y: 880, radius: 32 },
 ];
 
 /** A fresh catalogue: every body unsurveyed, tilts drawn from the seed. */

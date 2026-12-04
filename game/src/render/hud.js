@@ -82,7 +82,7 @@ function surveyCell(ctx, game) {
   text(ctx, 'CATALOGUE SURVEYED', RIGHT + 14, 30, { size: 13, color: DIM, spacing: 1.2 });
   text(ctx, `${share.surveyed}/${share.total}`, RIGHT + 14, 54, { size: 24, color: MINT, weight: '600' });
   bar(ctx, RIGHT + 86, 44, 96, 9, share.share, MINT);
-  text(ctx, `${Math.round(share.share * 100)}%`, RIGHT + LEFT_W - 14, 54, { size: 14, color: INK, align: 'right' });
+  text(ctx, `${Math.round(share.share * 100)}%`, RIGHT + LEFT_W - 14, 54, { size: 15, color: INK, align: 'right' });
 }
 
 function topStrip(ctx, game) {
@@ -136,7 +136,7 @@ function rosterPanel(ctx, game) {
 
 function systemRow(ctx, label, share, tint, y, extra) {
   text(ctx, label, RIGHT + 14, y, { size: 13, color: DIM, spacing: 1.2 });
-  text(ctx, extra, RIGHT + LEFT_W - 14, y, { size: 14, color: tint, align: 'right' });
+  text(ctx, extra, RIGHT + LEFT_W - 14, y, { size: 15, color: tint, align: 'right' });
   bar(ctx, RIGHT + 14, y + 7, LEFT_W - 28, 8, share, tint);
 }
 
@@ -215,10 +215,19 @@ function ledgerPanel(ctx, game) {
   text(ctx, 'LAST 3', LEFT + w - 14, y + 22, { size: 12, color: 'rgba(157, 178, 200, 0.7)', align: 'right' });
   rule(ctx, LEFT + 12, y + 32, w - 24);
 
+  const lines = recent(game.world.ledger, 3);
   let cursor = y + 54;
-  recent(game.world.ledger, 3).forEach((entry) => {
-    text(ctx, stamp(entry.clock), LEFT + 14, cursor, { size: 13, color: 'rgba(157, 178, 200, 0.8)' });
-    cursor = paragraph(ctx, entry.text, LEFT + 76, cursor, w - 94, 16, {
+  lines.forEach((entry, index) => {
+    const newest = index === lines.length - 1;
+    if (newest) {
+      // The line the last discovery wrote stays lit, so the frame shows a result landing.
+      ctx.fillStyle = 'rgba(158, 240, 192, 0.1)';
+      ctx.fillRect(LEFT + 8, cursor - 13, w - 16, 19);
+      ctx.fillStyle = entryColor(entry.tone);
+      ctx.fillRect(LEFT + 8, cursor - 13, 3, 19);
+    }
+    text(ctx, stamp(entry.clock), LEFT + 18, cursor, { size: 13, color: newest ? INK : 'rgba(157, 178, 200, 0.8)' });
+    cursor = paragraph(ctx, entry.text, LEFT + 80, cursor, w - 98, 16, {
       size: 13, color: entryColor(entry.tone), font: SANS,
     }) + 4;
   });
@@ -343,7 +352,7 @@ export function drawSummarySheet(ctx, game) {
     size: 22, color: won ? MINT : AMBER, weight: '600', spacing: 1.6,
   });
   text(ctx, grade.letter, x + w - 28, y + 74, { size: 62, color: MINT, align: 'right', font: SANS, weight: '700' });
-  text(ctx, `${grade.points} PTS`, x + w - 28, y + 96, { size: 14, color: DIM, align: 'right', spacing: 1.4 });
+  text(ctx, `GRADE POINTS ${grade.points}`, x + w - 28, y + 96, { size: 15, color: DIM, align: 'right', spacing: 1.2 });
   rule(ctx, x + 28, y + 116, w - 56);
 
   let cursor = y + 148;
@@ -358,10 +367,13 @@ export function drawSummarySheet(ctx, game) {
   rule(ctx, x + 28, cursor - 12, w - 56);
   const lit = game.world.beacons.filter((beacon) => beacon.lit).length;
   const share = surveyShare(game.world);
-  text(ctx, `BEACONS LIT ${lit}/4`, x + 28, cursor + 18, { size: 14, color: INK });
-  text(ctx, `BODIES ${share.surveyed}/14`, x + 218, cursor + 18, { size: 14, color: INK });
-  text(ctx, `STORMS ${game.world.hazards.hits}`, x + 386, cursor + 18, { size: 14, color: INK });
-  text(ctx, `SCORE ${game.score}`, x + w - 28, cursor + 18, { size: 15, color: AMBER, align: 'right' });
+  const route = game.route ?? { surveys: share.surveyed, beacons: lit, storms: game.world.hazards.hits };
+  text(ctx, `ROUTE  ${route.surveys} SURVEYS → ${route.beacons} BEACONS · ${route.storms} STORM CROSSINGS`, x + 28, cursor + 6, {
+    size: 15, color: ACCENT, spacing: 1.2,
+  });
+  text(ctx, `BEACONS LIT ${lit}/4`, x + 28, cursor + 34, { size: 15, color: INK });
+  text(ctx, `BODIES ${share.surveyed}/14`, x + 218, cursor + 34, { size: 15, color: INK });
+  text(ctx, `RUN SCORE ${game.score}`, x + w - 28, cursor + 34, { size: 16, color: AMBER, align: 'right' });
 
   const pulse = 0.78 + 0.22 * Math.sin(game.time * 3);
   text(ctx, 'PRESS ANY KEY TO FLY AGAIN', x + 28, y + h - 22, { size: 14, color: `rgba(158, 240, 192, ${pulse})`, spacing: 2 });

@@ -26,6 +26,8 @@ export function createGame(seed = 1) {
     clock: 0,
     time: 0,               // presentation clock; drives pulses only
     banner: null,          // { text, tint, ttl }
+    fx: [],                // short-lived pulses and bursts, drawn by render/fx.js
+    pulseClock: 0,         // seconds since the last scan pulse left the hull
     frozen: false,
     grade: null,
   };
@@ -43,6 +45,8 @@ export function resetGame(game, seed = game.seed) {
   game.score = 0;
   game.clock = 0;
   game.banner = null;
+  game.fx = [];
+  game.pulseClock = 0;
   game.grade = null;
 }
 
@@ -57,6 +61,16 @@ export function launch(game) {
   write(game.world.ledger, 0, 'Skiff Wick away from the hub: four beacons dark, fourteen bodies uncharted.', TONE.plain);
 }
 
+/** A short ring that travels out from a point: the scan answering, or a discovery landing. */
+function burst(game, x, y, tint, radius, ttl = 0.6) {
+  game.fx.push({ kind: 'ring', x, y, tint, from: 6, to: radius, ttl, life: ttl });
+}
+
+/** A thin pulse ring around the hull while a scan is being held. */
+function pulse(game) {
+  game.fx.push({ kind: 'pulse', x: game.ship.x, y: game.ship.y, tint: '#7fd0e0', from: 12, to: 74, ttl: 0.45, life: 0.45 });
+}
+
 /** Light the beacon whose ring the skiff is holding, if the hold can pay for it. */
 function lightBeacon(game, beacon) {
   game.ember -= beacon.cost;
@@ -65,6 +79,7 @@ function lightBeacon(game, beacon) {
   game.score += beacon.reward;
   write(game.world.ledger, game.clock, `${beacon.name} lit (${beacon.kind}, ${beacon.cost} ember) +${beacon.reward}`, TONE.found);
   shout(game, `${beacon.name.toUpperCase()} LIT`, '#9ef0c0');
+  burst(game, beacon.x, beacon.y, '#9ef0c0', 96, 0.8);
   if (game.world.beacons.every((entry) => entry.lit)) {
     write(game.world.ledger, game.clock, 'All four answer. The Warden\u2019s Gate is awake: fly the ring.', TONE.warn);
     shout(game, 'GATE OPEN', '#9ef0c0', 4);
@@ -79,6 +94,8 @@ function logBody(game, body) {
   game.score += body.yield * 10;
   write(game.world.ledger, game.clock, `${body.name} surveyed (grade ${body.grade}) +${body.yield} ember`, TONE.fuel);
   shout(game, `SURVEY LOGGED: ${body.name.toUpperCase()}`, '#a8e4ef');
+  body.flash = 0.7;
+  burst(game, body.x, body.y, '#a8e4ef', body.radius * 3.4, 0.75);
 }
 
 /**
@@ -119,6 +136,7 @@ function holdRings(game, dt) {
       continue;
     }
     body.scan = Math.min(1, body.scan + dt / DOCK.bodySeconds);
+    body.flash = Math.max(body.flash ?? 0, 0.18);
     held = { kind: 'body', id: body.id };
     if (body.scan >= 1) logBody(game, body);
     ship.docked = held;
@@ -133,6 +151,11 @@ function holdRings(game, dt) {
 function finish(game, screen) {
   game.screen = screen;
   const share = surveyShare(game.world);
+  game.route = {
+    surveys: share.surveyed,
+    beacons: game.world.beacons.filter((beacon) => beacon.lit).length,
+    storms: game.world.hazards.hits,
+  };
   game.grade = gradeRun({
     lit: game.world.beacons.filter((beacon) => beacon.lit).length,
     beacons: game.world.beacons.length,
@@ -157,6 +180,11 @@ export function stepGame(game, dt, input) {
     game.banner.ttl -= dt;
     if (game.banner.ttl <= 0) game.banner = null;
   }
+  for (const effect of game.fx) effect.ttl -= dt;
+  game.fx = game.fx.filter((effect) => effect.ttl > 0);
+  for (const body of game.world.catalog) {
+    if (body.flash > 0) body.flash = Math.max(0, body.flash - dt);
+  }
   if (game.screen !== 'play') return;
 
   game.clock += dt;
@@ -178,6 +206,15 @@ export function stepGame(game, dt, input) {
   }
 
   holdRings(game, dt);
+  if (game.ship.docked && game.ship.docked.kind === 'body') {
+    game.pulseClock += dt;
+    if (game.pulseClock >= 0.45) {
+      game.pulseClock = 0;
+      pulse(game);
+    }
+  } else {
+    game.pulseClock = 0;
+  }
 
   const gate = game.world.gate;
   if (game.world.beacons.every((beacon) => beacon.lit) && Math.hypot(gate.x - game.ship.x, gate.y - game.ship.y) < gate.radius) {

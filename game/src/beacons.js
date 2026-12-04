@@ -9,10 +9,10 @@ export const BEACON_KINDS = {
 };
 
 export const BEACONS = [
-  { id: 'one', name: 'Beacon One', kind: 'deep', cost: 6, reward: 40, ember: 2, x: 620, y: 640, radius: 26 },
-  { id: 'two', name: 'Beacon Two', kind: 'wreck', cost: 8, reward: 55, ember: 3, x: 1000, y: 760, radius: 28 },
-  { id: 'three', name: 'Beacon Three', kind: 'pulsar', cost: 10, reward: 70, ember: 4, x: 1560, y: 620, radius: 22 },
-  { id: 'four', name: 'Beacon Four', kind: 'well', cost: 12, reward: 90, ember: 5, x: 1980, y: 1120, radius: 30 },
+  { id: 'one', name: 'Beacon One', kind: 'deep', cost: 8, reward: 40, ember: 2, x: 620, y: 640, radius: 26 },
+  { id: 'two', name: 'Beacon Two', kind: 'wreck', cost: 12, reward: 55, ember: 3, x: 1000, y: 760, radius: 28 },
+  { id: 'three', name: 'Beacon Three', kind: 'pulsar', cost: 16, reward: 70, ember: 4, x: 1560, y: 620, radius: 22 },
+  { id: 'four', name: 'Beacon Four', kind: 'well', cost: 22, reward: 90, ember: 5, x: 1980, y: 1120, radius: 30 },
 ];
 
 /** The gate stays dark until all four beacons are lit. */

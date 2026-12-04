@@ -7,7 +7,7 @@ export const WORLD = { width: 2400, height: 1500 };
 export const STEP = 1 / 60;
 
 // One sweep of the Reach: light four beacons and reach the Warden's Gate before the window shuts.
-export const RUN_SECONDS = 80;
+export const RUN_SECONDS = 88;
 
 export const SHIP = {
   accel: 215,       // chart units a second squared, while the drive is lit
@@ -28,7 +28,7 @@ export const HEAT = {
 
 // Ember is the second decision: surveying bodies fills the hold, lighting a beacon spends it.
 export const FUEL = {
-  start: 30,
+  start: 34,
   max: 40,
   lowMark: 8,
 };

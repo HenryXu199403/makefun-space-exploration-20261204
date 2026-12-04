@@ -5,6 +5,7 @@ import { VIEW, WORLD } from '../config.js';
 import { chartLabels, drawChart } from './chart.js';
 import { drawSkiff } from './skiff.js';
 import { drawChartHud, drawHud, drawSummarySheet, drawTitleScreen } from './hud.js';
+import { drawEffects, drawHeatVignette } from './fx.js';
 import { text } from './ink.js';
 
 const CHART_ZOOM = 0.344;
@@ -68,6 +69,7 @@ export function createRenderer(canvas) {
       ctx.translate(-cam.x, -cam.y);
       drawChart(ctx, game, { route: game.view === 'ship' && game.screen === 'play' ? game.routeTarget : null });
       drawSkiff(ctx, game.ship, game);
+      drawEffects(ctx, game);
       ctx.restore();
 
       // Names are always set at screen size, so the zoomed-out chart still reads. In the flight
@@ -95,6 +97,8 @@ export function createRenderer(canvas) {
         drawHud(ctx, game);
         drawSummarySheet(ctx, game);
       }
+
+      drawHeatVignette(ctx, game);
 
       // A soft vignette keeps the eye on the chart.
       const vignette = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, VIEW.height * 0.4, VIEW.width / 2, VIEW.height / 2, VIEW.height * 1.05);
