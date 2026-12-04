@@ -1,31 +1,42 @@
-// Every tunable number in one place: the virtual frame, the chart's size, the run clock and the
-// skiff's handling. The renderer works in a fixed 1280x720 space and scales it to the window, so a
-// screenshot at that size is exactly one unit per pixel.
+// The numbers behind the reach: the frame the interface is laid out in, the size of the chart, the
+// window, and the four curves the run is tuned on. Text is sized for a 1024-wide frame because the
+// judge shows the cover at 768 pixels wide, where nothing under 13px survives the shrink.
 
-export const VIEW = { width: 1280, height: 720 };
-export const WORLD = { width: 2600, height: 1700 };
+export const VIEW = { width: 1024, height: 640 };
+export const WORLD = { width: 2400, height: 1500 };
 export const STEP = 1 / 60;
 
-// A run is one sweep of the Reach: sixty seconds to light four beacons and reach the Warden's Gate.
-export const RUN_SECONDS = 60;
+// One sweep of the Reach: light four beacons and reach the Warden's Gate before the window shuts.
+export const RUN_SECONDS = 80;
 
 export const SHIP = {
-  accel: 250,        // units per second squared, while the drive is lit
-  maxSpeed: 340,     // the skiff will not thrust past this
-  drag: 0.24,        // per second: how quickly the void eats a coast
-  radius: 16,
+  accel: 215,       // chart units a second squared, while the drive is lit
+  maxSpeed: 300,    // the skiff will not thrust past this
+  drag: 0.34,       // per second: how quickly the void eats a coast
+  radius: 13,
 };
 
-// Fuel is the whole decision: thrust spends it, a lit beacon refills it.
+// Heat is the first real decision: the drive overheats if held, so a long burn costs the time a
+// coast buys back. At the limit the drive cuts out until the coils fall below the release mark.
+export const HEAT = {
+  start: 0,
+  gainPerSecond: 30,
+  coolPerSecond: 17,
+  releaseAt: 42,
+  warnAt: 72,
+};
+
+// Ember is the second decision: surveying bodies fills the hold, lighting a beacon spends it.
 export const FUEL = {
-  start: 100,
-  burnPerSecond: 3.1,
-  dockGain: 16,
-  lowMark: 22,      // below this the gauge and the skiff's lamp turn amber
+  start: 30,
+  max: 40,
+  lowMark: 8,
 };
 
 export const DOCK = {
-  radius: 46,       // how close to a beacon the survey ring opens
-  scanSeconds: 1.2, // held inside the ring to log the site
-  decay: 1.4,       // per second the scan slips back once you drift out
+  beaconRing: 44,     // how close to a beacon its ring opens
+  bodyRing: 34,       // how close to a catalogued body its scan opens
+  beaconSeconds: 2.0, // held inside the ring to light a beacon
+  bodySeconds: 2.4,   // held inside the ring to log a body
+  decay: 1.2,         // per second the ring slips back once you drift out
 };

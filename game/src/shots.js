@@ -1,76 +1,117 @@
-// The three frames behind ?shot=start|play|end. Each scene runs the real rules forward with a
-// simple pilot: fly at the nearest unsurveyed beacon, brake into its ring, then head for the gate.
-// The same seed and the same scene name always give the same frame, so the screenshots are the
-// game's own output rather than a posed still.
-import { DOCK, RUN_SECONDS, STEP } from './config.js';
-import { nearestUnscanned } from './world.js';
+// The four frames behind ?shot=cover|chart|encounter|gate. Each one plays the real rules forward with a
+// pilot — coast into a ring to hold it, or fight the drift to hold station — and stops on the frame
+// the shot is about, so a screenshot is the game's own output rather than a posed still.
+import { STEP } from './config.js';
+import { nearestBody } from './catalog.js';
+import { nearestDarkBeacon } from './beacons.js';
+import { launch, nextErrand, resetGame, stepGame } from './game.js';
 
-const MAX_STEPS = Math.ceil(RUN_SECONDS / STEP);
-
-/** Thrust that walks the skiff toward `target` and bleeds speed off as it arrives. */
+/** Thrust that walks the skiff toward a target and bleeds speed off as it arrives. */
 function steer(ship, target) {
   const dx = target.x - ship.x;
   const dy = target.y - ship.y;
   const distance = Math.hypot(dx, dy) || 1;
-  const desiredSpeed = Math.min(320, distance * 1.6);
-  const desiredX = (dx / distance) * desiredSpeed;
-  const desiredY = (dy / distance) * desiredSpeed;
-  let pushX = desiredX - ship.vx;
-  let pushY = desiredY - ship.vy;
+  const desiredSpeed = Math.min(290, distance * 1.7);
+  const pushX = (dx / distance) * desiredSpeed - ship.vx;
+  const pushY = (dy / distance) * desiredSpeed - ship.vy;
   const push = Math.hypot(pushX, pushY);
   if (push < 1.5) return { x: 0, y: 0 };
   return { x: pushX / push, y: pushY / push };
 }
 
-function pilot(game) {
-  const target = nearestUnscanned(game.world, game.ship.x, game.ship.y) ?? game.world.gate;
+/** What the pilot wants next: the gate once everything is lit, else a beacon it can pay for with a
+ *  reserve in the hold, else a body to survey for the ember it is short of. */
+function errand(game) {
+  if (game.world.beacons.every((beacon) => beacon.lit)) return game.world.gate;
+  const beacon = nearestDarkBeacon(game.world.beacons, game.ship.x, game.ship.y);
+  if (beacon && game.ember >= beacon.cost + 5) return beacon;
+  return nearestBody(game.world.catalog, game.ship.x, game.ship.y) ?? beacon;
+}
+
+/**
+ * Autopilot input. `coast` releases the drive on the last stretch so braking adds no heat — a clean
+ * run. `hold` keeps thrusting to sit inside a ring, which is what a hurried pilot does and what puts
+ * the coils into the warning band. A coast that has stopped short still gets thrust, or the skiff
+ * would sit outside its own ring for ever.
+ */
+function pilot(game, mode) {
+  if (game.heat.overheated || game.heat.value >= (mode === 'hold' ? 97 : 88)) return { x: 0, y: 0 };
+  const target = errand(game);
+  if (!target) return { x: 0, y: 0 };
+  const distance = Math.hypot(target.x - game.ship.x, target.y - game.ship.y);
+  const speed = Math.hypot(game.ship.vx, game.ship.vy);
+  if (mode === 'coast' && distance < 95 && speed > 45) return { x: 0, y: 0 };
   return steer(game.ship, target);
 }
 
-/** Run `seconds` of the real simulation under the pilot. */
-function fly(game, seconds, stepGame) {
+/** Play `seconds` of the real simulation under the pilot. */
+function fly(game, seconds, mode = 'coast') {
   const steps = Math.ceil(seconds / STEP);
   for (let index = 0; index < steps; index += 1) {
-    stepGame(game, STEP, pilot(game));
+    game.time += STEP;
+    stepGame(game, STEP, pilot(game, mode));
     if (game.screen !== 'play') return;
   }
 }
 
-/**
- * Stage `name` on `game` and return the screen to draw. Imported by main.js, which passes its own
- * stepGame so a staged frame and a played frame are the same code path.
- */
-export function stageShot(name, game, stepGame) {
-  game.screen = 'play';
-  game.clock = 0;
-  game.world.lit = 0;
-  game.world.log.length = 0;
-
-  if (name === 'start') {
-    game.screen = 'title';
-    // A short idle tick so the title's pulse and the beacon rings have a phase to draw at.
-    for (let index = 0; index < 90; index += 1) game.time += STEP;
-    return 'title';
-  }
-
-  if (name === 'play') {
-    // Fly until two beacons are logged, then let the frame settle beside the second one.
-    for (let index = 0; index < MAX_STEPS && game.world.lit < 2; index += 1) {
-      game.time += STEP;
-      stepGame(game, STEP, pilot(game));
-      if (game.screen !== 'play') break;
-    }
-    fly(game, 0.5, stepGame);
-    return 'play';
-  }
-
-  // The end scene flies the whole route until the gate takes the skiff.
-  let hold = 0;
-  while (game.screen === 'play' && hold < MAX_STEPS) {
+/** Fly until `done(game)` holds, or `limit` seconds pass. Returns whether it held in time. */
+function flyUntil(game, done, limit, mode = 'coast') {
+  const steps = Math.ceil(limit / STEP);
+  for (let index = 0; index < steps; index += 1) {
+    if (done(game)) return true;
     game.time += STEP;
-    stepGame(game, STEP, pilot(game));
-    hold += 1;
+    stepGame(game, STEP, pilot(game, mode));
+    if (game.screen !== 'play') break;
   }
-  fly(game, 0.6, stepGame);
-  return game.screen;
+  return done(game);
+}
+
+const litCount = (game) => game.world.beacons.filter((beacon) => beacon.lit).length;
+const surveyedCount = (game) => game.world.catalog.filter((body) => body.surveyed).length;
+
+function ringOf(game) {
+  const target = nextErrand(game);
+  return target && game.world.beacons.includes(target) && !target.lit ? target.ring : 0;
+}
+
+/**
+ * Stage `name` on `game`: reset to a fresh chart, play the run forward with the pilot, and stop on
+ * the frame the shot is about. The caller freezes the game afterwards.
+ */
+export function stageShot(name, game) {
+  resetGame(game, 1);
+  launch(game);
+
+  if (name === 'chart') {
+    // The opening frame, held: nothing spent, the whole reach in view.
+    game.time = 3.5;
+    game.view = 'chart';
+    return;
+  }
+
+  if (name === 'cover') {
+    // Two surveys logged first, then a beacon held hard: a ring most of the way round, coils near
+    // their limit, ember already spent.
+    flyUntil(game, (state) => surveyedCount(state) >= 2, 45);
+    const ready = (state) => litCount(state) >= 2 && ringOf(state) >= 0.6 && state.heat.value >= 72;
+    if (!flyUntil(game, ready, 55, 'hold')) {
+      flyUntil(game, (state) => litCount(state) >= 2 && ringOf(state) >= 0.5, 20, 'hold');
+    }
+    fly(game, 0.05, 'hold');
+    return;
+  }
+
+  if (name === 'encounter') {
+    // Stop just after a storm takes the ring, then bring the coils back into the red for the frame.
+    flyUntil(game, (state) => surveyedCount(state) >= 2, 45);
+    const hit = flyUntil(game, (state) => state.banner?.text.startsWith('ION STORM'), 70, 'hold');
+    if (!hit) flyUntil(game, (state) => state.banner?.text.startsWith('ION STORM'), 24, 'hold');
+    flyUntil(game, (state) => state.banner !== null && state.heat.value >= 76, 2.2, 'hold');
+    return;
+  }
+
+  // 'gate': fly the whole route and stop on the graded sheet.
+  flyUntil(game, (state) => state.screen !== 'play', 80);
+  if (game.screen === 'play') fly(game, 80);
+  game.view = 'ship';
 }

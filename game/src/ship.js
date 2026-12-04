@@ -1,6 +1,6 @@
-// The skiff's motion and its tank. Thrust in, acceleration out, and a tank that only empties while
-// the drive is lit; the void's drag is what makes a long coast feel like coasting.
-import { FUEL, SHIP, WORLD } from './config.js';
+// The skiff's motion. Thrust in, acceleration out, with drag so a coast is a coast; the drive only
+// answers when the coils allow it, which is why the heat module can cut it.
+import { SHIP, WORLD } from './config.js';
 
 export function createShip(x, y) {
   return {
@@ -8,33 +8,29 @@ export function createShip(x, y) {
     y,
     vx: 0,
     vy: 0,
-    fuel: FUEL.start,
+    angle: -Math.PI / 2,
     thrusting: false,
-    angle: 0,      // where the hull points, eased toward the drive
-    glint: 0,      // a small counter the renderer uses to pulse the engine
-    docked: null,  // the site the survey ring is currently held on
+    glint: 0,
+    docked: null,   // the ring currently held, for the interface
   };
 }
 
 /**
- * Advance the skiff by `dt` under `input` ({x, y} in -1..1). Returns nothing; the ship is mutated.
- * Fuel never goes below zero: an empty tank is a coast, not an explosion.
+ * Advance the skiff by `dt` under `input` ({x, y} in -1..1) while `driveReady` allows thrust.
+ * Returns true when the drive actually fired this step.
  */
-export function stepShip(ship, input, dt) {
+export function stepShip(ship, input, dt, driveReady) {
   const power = Math.hypot(input.x, input.y);
-  ship.thrusting = power > 0.001 && ship.fuel > 0;
+  const fired = power > 0.001 && driveReady;
+  ship.thrusting = fired;
 
-  if (ship.thrusting) {
-    const ax = (input.x / power) * SHIP.accel;
-    const ay = (input.y / power) * SHIP.accel;
-    ship.vx += ax * dt;
-    ship.vy += ay * dt;
-    ship.fuel = Math.max(0, ship.fuel - FUEL.burnPerSecond * dt);
-    ship.angle = Math.atan2(ay, ax);
+  if (fired) {
+    ship.vx += (input.x / power) * SHIP.accel * dt;
+    ship.vy += (input.y / power) * SHIP.accel * dt;
+    ship.angle = Math.atan2(input.y, input.x);
     ship.glint += dt;
   }
 
-  // Drag: a coast bleeds speed, so a run is steered rather than slid.
   const drag = Math.exp(-SHIP.drag * dt);
   ship.vx *= drag;
   ship.vy *= drag;
@@ -48,7 +44,7 @@ export function stepShip(ship, input, dt) {
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
 
-  // The chart has edges; the hull keeps inside them instead of leaving the paper.
+  // The chart has edges; the hull keeps inside them rather than leaving the paper.
   const margin = SHIP.radius + 4;
   if (ship.x < margin) {
     ship.x = margin;
@@ -64,6 +60,7 @@ export function stepShip(ship, input, dt) {
     ship.y = WORLD.height - margin;
     ship.vy = -Math.abs(ship.vy) * 0.2;
   }
+  return fired;
 }
 
 /** How fast the skiff is moving, in chart units a second. */

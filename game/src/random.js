@@ -1,5 +1,5 @@
-// A small seeded generator (mulberry32) so a seed always draws the same stars. The star field is
-// decoration, but a fixed seed keeps a screenshot reproducible frame for frame.
+// A small seeded generator (mulberry32) so one seed draws one sky, one hazard pattern and one tilt
+// for every body. The run never reads the clock to decide anything, so a seed replays exactly.
 export function seededRandom(seed) {
   let a = seed >>> 0;
   return function next() {
@@ -14,9 +14,4 @@ export function seededRandom(seed) {
 /** A number in [min, max) from the generator. */
 export function between(next, min, max) {
   return min + (max - min) * next();
-}
-
-/** One of the entries of `list`, picked by the generator. */
-export function pick(next, list) {
-  return list[Math.floor(next() * list.length) % list.length];
 }

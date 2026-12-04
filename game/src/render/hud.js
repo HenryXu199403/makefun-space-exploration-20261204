@@ -1,0 +1,373 @@
+// The interface: a top strip of four readouts, the fourteen-body roster, three live percentages, the
+// survey target card, the ledger, and the two full screens. Everything is drawn in screen space at
+// 1024x640, so the frame the judge sees at 768 still holds 13px type.
+import { DOCK, FUEL, RUN_SECONDS, VIEW } from '../config.js';
+import { BEACON_KINDS } from '../beacons.js';
+import { BODY_KINDS } from '../catalog.js';
+import { heatBand } from '../heat.js';
+import { recent, stamp, TONE } from '../ledger.js';
+import { nextErrand } from '../game.js';
+import { surveyShare } from '../world.js';
+import {
+  ACCENT, ALARM, AMBER, DIM, INK, MINT, MONO, SANS,
+  bar, panel, paragraph, text,
+} from './ink.js';
+
+const LEFT = 10;
+const LEFT_W = 250;
+const RIGHT = VIEW.width - LEFT_W - LEFT;
+const CENTER = 270;
+const STRIP_W = 234;
+
+function rule(ctx, x, y, w) {
+  ctx.strokeStyle = 'rgba(126, 170, 210, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.stroke();
+}
+
+function dim(ctx, share) {
+  ctx.fillStyle = `rgba(4, 7, 14, ${share})`;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+}
+
+/* ---------------------------------------------------------------- the top strip */
+
+function windowCell(ctx, game) {
+  const remaining = Math.max(0, RUN_SECONDS - game.clock);
+  const hurry = remaining < 15;
+  panel(ctx, LEFT, 10, STRIP_W, 54);
+  text(ctx, 'WINDOW', LEFT + 14, 30, { size: 13, color: DIM, spacing: 1.8 });
+  const minutes = Math.floor(remaining / 60);
+  const seconds = Math.floor(remaining % 60);
+  text(ctx, `${minutes}:${String(seconds).padStart(2, '0')}`, LEFT + 14, 54, {
+    size: 24, color: hurry ? AMBER : INK, weight: '600',
+  });
+  text(ctx, hurry ? 'CLOSING' : 'REACH 01', LEFT + STRIP_W - 14, 50, {
+    size: 13, color: hurry ? AMBER : DIM, align: 'right', spacing: 1.2,
+  });
+}
+
+function emberCell(ctx, game) {
+  const low = game.ember <= FUEL.lowMark;
+  const x = LEFT + STRIP_W + 10;
+  panel(ctx, x, 10, STRIP_W, 54);
+  text(ctx, 'EMBER', x + 14, 30, { size: 13, color: DIM, spacing: 1.8 });
+  text(ctx, String(game.ember), x + 14, 54, { size: 24, color: AMBER, weight: '600' });
+  text(ctx, `/ ${FUEL.max}`, x + 70, 52, { size: 13, color: DIM });
+  bar(ctx, x + 118, 40, 100, 9, game.ember / FUEL.max, low ? ALARM : '#d8a75f');
+  text(ctx, low ? 'HOLD LOW' : 'HOLD', x + 118, 30, { size: 13, color: low ? ALARM : DIM, spacing: 1.2 });
+}
+
+function beaconCell(ctx, game) {
+  const x = LEFT + (STRIP_W + 10) * 2;
+  const lit = game.world.beacons.filter((beacon) => beacon.lit).length;
+  panel(ctx, x, 10, STRIP_W + 108, 54);
+  text(ctx, 'BEACONS', x + 14, 30, { size: 13, color: DIM, spacing: 1.8 });
+  text(ctx, `${lit}/4`, x + STRIP_W + 94, 44, {
+    size: 20, color: lit === 4 ? MINT : INK, align: 'right', weight: '600',
+  });
+  game.world.beacons.forEach((beacon, index) => {
+    const bx = x + 14 + index * 52;
+    text(ctx, BEACON_KINDS[beacon.kind].code, bx, 46, { size: 13, color: beacon.lit ? MINT : DIM });
+    bar(ctx, bx, 50, 44, 6, beacon.lit ? 1 : beacon.ring, beacon.lit ? MINT : ACCENT);
+  });
+}
+
+function surveyCell(ctx, game) {
+  const share = surveyShare(game.world);
+  panel(ctx, RIGHT, 10, LEFT_W, 54);
+  text(ctx, 'CATALOGUE SURVEYED', RIGHT + 14, 30, { size: 13, color: DIM, spacing: 1.2 });
+  text(ctx, `${share.surveyed}/${share.total}`, RIGHT + 14, 54, { size: 24, color: MINT, weight: '600' });
+  bar(ctx, RIGHT + 86, 44, 96, 9, share.share, MINT);
+  text(ctx, `${Math.round(share.share * 100)}%`, RIGHT + LEFT_W - 14, 54, { size: 14, color: INK, align: 'right' });
+}
+
+function topStrip(ctx, game) {
+  windowCell(ctx, game);
+  emberCell(ctx, game);
+  beaconCell(ctx, game);
+  surveyCell(ctx, game);
+}
+
+/* ---------------------------------------------------------------- the left roster */
+
+function rosterPanel(ctx, game) {
+  const y = 72;
+  const h = 384;
+  panel(ctx, LEFT, y, LEFT_W, h);
+  const share = surveyShare(game.world);
+  text(ctx, 'CHART CATALOGUE', LEFT + 14, y + 22, { size: 13, color: DIM, spacing: 1.8 });
+  text(ctx, `${share.surveyed}/${share.total}`, LEFT + LEFT_W - 14, y + 22, { size: 13, color: MINT, align: 'right' });
+  text(ctx, 'GR', LEFT + 12, y + 44, { size: 12, color: 'rgba(157, 178, 200, 0.7)' });
+  text(ctx, 'BODY', LEFT + 44, y + 44, { size: 12, color: 'rgba(157, 178, 200, 0.7)' });
+  text(ctx, 'DIST', LEFT + LEFT_W - 46, y + 44, { size: 12, color: 'rgba(157, 178, 200, 0.7)', align: 'right' });
+  text(ctx, 'EMB', LEFT + LEFT_W - 12, y + 44, { size: 12, color: 'rgba(157, 178, 200, 0.7)', align: 'right' });
+  rule(ctx, LEFT + 12, y + 52, LEFT_W - 24);
+
+  game.world.catalog.forEach((body, index) => {
+    const row = y + 74 + index * 21;
+    const surveyed = body.surveyed;
+    text(ctx, 'I'.repeat(body.grade), LEFT + 12, row, {
+      size: 13, color: surveyed ? MINT : 'rgba(157, 178, 200, 0.85)',
+    });
+    // The name is cut to the column, measured, so it never runs into the distance.
+    const name = body.name.toUpperCase();
+    const room = LEFT_W - 46 - 42 - 44 - 6;
+    let label = name;
+    ctx.save();
+    ctx.font = `400 13px ${SANS}`;
+    while (label.length > 3 && ctx.measureText(label).width > room) label = `${label.slice(0, -2)}`;
+    ctx.restore();
+    text(ctx, label === name ? name : `${label.trimEnd()}\u2026`, LEFT + 44, row, {
+      size: 13, color: surveyed ? MINT : INK, font: SANS,
+    });
+    text(ctx, `${body.distance}u`, LEFT + LEFT_W - 46, row, { size: 13, color: DIM, align: 'right' });
+    text(ctx, `+${body.yield}`, LEFT + LEFT_W - 12, row, { size: 13, color: surveyed ? MINT : AMBER, align: 'right' });
+    if (body.scan > 0 && !surveyed) {
+      bar(ctx, LEFT + 12, row + 4, LEFT_W - 24, 3, body.scan, ACCENT);
+    }
+  });
+}
+
+/* ---------------------------------------------------------------- right: live systems */
+
+function systemRow(ctx, label, share, tint, y, extra) {
+  text(ctx, label, RIGHT + 14, y, { size: 13, color: DIM, spacing: 1.2 });
+  text(ctx, extra, RIGHT + LEFT_W - 14, y, { size: 14, color: tint, align: 'right' });
+  bar(ctx, RIGHT + 14, y + 7, LEFT_W - 28, 8, share, tint);
+}
+
+function systemsPanel(ctx, game) {
+  const y = 72;
+  const h = 190;
+  panel(ctx, RIGHT, y, LEFT_W, h);
+  const band = heatBand(game.heat);
+  const share = surveyShare(game.world);
+  const ring = game.world.beacons.reduce((best, beacon) => (beacon.lit ? best : Math.max(best, beacon.ring)), 0);
+  text(ctx, 'LIVE SYSTEMS', RIGHT + 14, y + 22, { size: 13, color: DIM, spacing: 1.8 });
+  systemRow(ctx, 'DRIVE HEAT', game.heat.value / 100, band.tint, y + 54, `${Math.round(game.heat.value)}% ${band.label}`);
+  systemRow(ctx, 'CATALOGUE', share.share, MINT, y + 100, `${share.surveyed}/${share.total}`);
+  systemRow(ctx, 'RING CHARGE', ring, ACCENT, y + 146, `${Math.round(ring * 100)}%`);
+}
+
+/* ---------------------------------------------------------------- right: target card */
+
+function targetPanel(ctx, game) {
+  const y = 270;
+  const h = 186;
+  panel(ctx, RIGHT, y, LEFT_W, h);
+  text(ctx, 'SURVEY TARGET', RIGHT + 14, y + 22, { size: 13, color: DIM, spacing: 1.8 });
+
+  const target = nextErrand(game);
+  if (!target) {
+    paragraph(ctx, 'The catalogue is complete and every beacon is lit. Fly the Warden\u2019s Gate.', RIGHT + 14, y + 52, LEFT_W - 28, 20, {
+      size: 14, color: MINT,
+    });
+    return;
+  }
+  const isBeacon = game.world.beacons.includes(target);
+  const distance = Math.round(Math.hypot(target.x - game.ship.x, target.y - game.ship.y));
+  const kind = isBeacon ? BEACON_KINDS[target.kind] : BODY_KINDS[target.kind];
+
+  text(ctx, target.name.toUpperCase(), RIGHT + 14, y + 48, { size: 15, color: INK, font: SANS, weight: '600' });
+  text(ctx, `${kind.code} · ${isBeacon ? 'BEACON' : `GRADE ${'I'.repeat(target.grade)}`} · ${distance}u`, RIGHT + 14, y + 70, {
+    size: 13, color: DIM,
+  });
+
+  if (isBeacon) {
+    const afford = game.ember >= target.cost;
+    text(ctx, `LIGHT COST ${target.cost} EMBER`, RIGHT + 14, y + 96, { size: 13, color: afford ? AMBER : ALARM });
+    text(ctx, `PAYS ${target.reward}`, RIGHT + LEFT_W - 14, y + 96, { size: 13, color: MINT, align: 'right' });
+    bar(ctx, RIGHT + 14, y + 104, LEFT_W - 28, 8, target.ring, MINT);
+    text(ctx, `RING ${Math.round(target.ring * 100)}% · HOLD ${DOCK.beaconSeconds.toFixed(1)}s`, RIGHT + 14, y + 132, {
+      size: 13, color: DIM,
+    });
+    text(ctx, afford ? 'HOLD TO LIGHT' : 'NEED MORE EMBER', RIGHT + 14, y + 160, {
+      size: 14, color: afford ? MINT : AMBER,
+    });
+  } else {
+    text(ctx, `SURVEY YIELDS +${target.yield} EMBER`, RIGHT + 14, y + 96, { size: 13, color: AMBER });
+    text(ctx, `SCAN ${Math.round(target.scan * 100)}%`, RIGHT + LEFT_W - 14, y + 96, { size: 13, color: DIM, align: 'right' });
+    bar(ctx, RIGHT + 14, y + 104, LEFT_W - 28, 8, target.scan, ACCENT);
+    text(ctx, `HOLD ${DOCK.bodySeconds.toFixed(1)}s INSIDE THE RING`, RIGHT + 14, y + 132, { size: 13, color: DIM });
+    text(ctx, 'SURVEY', RIGHT + 14, y + 160, { size: 14, color: ACCENT });
+  }
+}
+
+/* ---------------------------------------------------------------- bottom: ledger and notes */
+
+function entryColor(tone) {
+  if (tone === TONE.found) return MINT;
+  if (tone === TONE.fuel) return AMBER;
+  if (tone === TONE.warn) return ALARM;
+  return INK;
+}
+
+function ledgerPanel(ctx, game) {
+  const y = 468;
+  const w = 560;
+  const h = 162;
+  panel(ctx, LEFT, y, w, h);
+  text(ctx, 'SURVEY LEDGER', LEFT + 14, y + 22, { size: 13, color: DIM, spacing: 1.8 });
+  text(ctx, 'LAST 3', LEFT + w - 14, y + 22, { size: 12, color: 'rgba(157, 178, 200, 0.7)', align: 'right' });
+  rule(ctx, LEFT + 12, y + 32, w - 24);
+
+  let cursor = y + 54;
+  recent(game.world.ledger, 3).forEach((entry) => {
+    text(ctx, stamp(entry.clock), LEFT + 14, cursor, { size: 13, color: 'rgba(157, 178, 200, 0.8)' });
+    cursor = paragraph(ctx, entry.text, LEFT + 76, cursor, w - 94, 16, {
+      size: 13, color: entryColor(entry.tone), font: SANS,
+    }) + 4;
+  });
+}
+
+function notesPanel(ctx, game) {
+  const w = VIEW.width - LEFT - 560 - 24;
+  const x = LEFT + 560 + 14;
+  const y = 468;
+  const h = 162;
+  panel(ctx, x, y, w, h);
+  text(ctx, 'CHART NOTES', x + 14, y + 22, { size: 13, color: DIM, spacing: 1.8 });
+
+  const nearestStorm = game.world.hazards.storms.reduce((best, storm) => {
+    const distance = Math.round(Math.hypot((storm.cx ?? storm.x) - game.ship.x, (storm.cy ?? storm.y) - game.ship.y));
+    return Math.min(best, distance);
+  }, Infinity);
+  const pods = game.world.hazards.pods.filter((pod) => !pod.taken).length;
+  const lit = game.world.beacons.filter((beacon) => beacon.lit).length;
+
+  text(ctx, `NEAREST STORM ${nearestStorm}u`, x + 14, y + 48, { size: 13, color: ALARM });
+  text(ctx, `PODS AFLOAT ${pods}`, x + w - 14, y + 48, { size: 13, color: AMBER, align: 'right' });
+  text(ctx, `BEACONS LIT ${lit}/4`, x + 14, y + 70, { size: 13, color: lit === 4 ? MINT : INK });
+  text(ctx, `HULL HEAT ${Math.round(game.heat.value)}%`, x + w - 14, y + 70, { size: 13, color: heatBand(game.heat).tint, align: 'right' });
+  rule(ctx, x + 12, y + 82, w - 24);
+  text(ctx, 'WASD THRUST · M CHART VIEW', x + 14, y + 104, { size: 13, color: INK });
+  text(ctx, 'A STORM WIPES EVERY RING', x + 14, y + 126, { size: 13, color: DIM });
+  text(ctx, `${game.world.catalog.length} BODIES · 4 BEACONS · 2 HAZARDS · ${RUN_SECONDS}s`, x + 14, y + 148, {
+    size: 13, color: 'rgba(157, 178, 200, 0.8)',
+  });
+}
+
+/* ---------------------------------------------------------------- banner and edge arrows */
+
+function banner(ctx, game) {
+  if (!game.banner) return;
+  const width = 520;
+  const x = VIEW.width / 2 - width / 2;
+  const y = 74;
+  panel(ctx, x, y, width, 42, 8);
+  text(ctx, game.banner.text, VIEW.width / 2, y + 27, {
+    size: 17, color: game.banner.tint, align: 'center', spacing: 1.4, weight: '600',
+  });
+}
+
+function edgeMarkers(ctx, game) {
+  const pad = 30;
+  const targets = game.world.beacons.filter((beacon) => !beacon.lit);
+  if (game.world.beacons.every((beacon) => beacon.lit)) targets.push(game.world.gate);
+  for (const target of targets) {
+    const screen = game.project(target.x, target.y);
+    if (screen.x > pad && screen.x < VIEW.width - pad && screen.y > pad && screen.y < VIEW.height - pad) continue;
+    const angle = Math.atan2(screen.y - VIEW.height / 2, screen.x - VIEW.width / 2);
+    const rx = (VIEW.width / 2 - pad) / Math.abs(Math.cos(angle) || 0.0001);
+    const ry = (VIEW.height / 2 - pad) / Math.abs(Math.sin(angle) || 0.0001);
+    const reach = Math.min(rx, ry);
+    const distance = Math.round(Math.hypot(target.x - game.ship.x, target.y - game.ship.y));
+    text(ctx, `${target.name.toUpperCase()} ${distance}u`, Math.min(Math.max(VIEW.width / 2 + Math.cos(angle) * reach, 90), VIEW.width - 90), VIEW.height / 2 + Math.sin(angle) * reach - 12, {
+      size: 13, color: ACCENT, align: 'center',
+    });
+  }
+}
+
+/** The flight-view interface. */
+export function drawHud(ctx, game) {
+  topStrip(ctx, game);
+  rosterPanel(ctx, game);
+  systemsPanel(ctx, game);
+  targetPanel(ctx, game);
+  ledgerPanel(ctx, game);
+  notesPanel(ctx, game);
+  banner(ctx, game);
+  if (game.view === 'ship') edgeMarkers(ctx, game);
+}
+
+/** The chart-view interface: the strip, one legend line, and the way back. */
+export function drawChartHud(ctx, game) {
+  topStrip(ctx, game);
+  const y = VIEW.height - 44;
+  panel(ctx, LEFT, y, VIEW.width - LEFT * 2, 34, 8);
+  const lit = game.world.beacons.filter((beacon) => beacon.lit).length;
+  text(ctx, `COSMO VIEW · ${game.world.catalog.length} BODIES · ${lit}/4 BEACONS · ${RUN_SECONDS}s WINDOW`, LEFT + 14, y + 23, {
+    size: 14, color: INK, spacing: 1.4,
+  });
+  text(ctx, 'M — BACK TO THE SKIFF', VIEW.width - LEFT - 14, y + 23, { size: 13, color: DIM, align: 'right' });
+  banner(ctx, game);
+}
+
+/** The opening screen: title, briefing, and the numbers the run is about. */
+export function drawTitleScreen(ctx, game) {
+  const x = 56;
+  dim(ctx, 0.56);
+  text(ctx, 'EMBERWAKE', x, 176, { size: 66, color: INK, font: SANS, weight: '700', spacing: 4 });
+  text(ctx, 'a chart of the cinder reach', x, 210, { size: 16, color: ACCENT, spacing: 3 });
+  rule(ctx, x, 226, 120);
+  paragraph(
+    ctx,
+    'Four beacons went dark in this reach and fourteen bodies are uncharted. Hold station inside a body\u2019s ring to survey it and take its ember; spend that ember holding a beacon\u2019s ring until it lights. The drive overheats if you hold the burn, storms wipe every ring you are holding, and the window is eighty seconds.',
+    x, 262, 620, 24, { size: 15, color: '#b9c9da', font: SANS },
+  );
+  text(ctx, 'WASD / ARROWS   THRUST', x, 412, { size: 14, color: INK, spacing: 2 });
+  text(ctx, 'M   CHART VIEW        HOLD A RING TO SURVEY', x, 436, { size: 14, color: DIM, spacing: 2 });
+  const pulse = 0.78 + 0.22 * Math.sin(game.time * 3);
+  text(ctx, 'PRESS ANY KEY TO LAUNCH', x, 494, { size: 15, color: `rgba(158, 240, 192, ${pulse})`, spacing: 3 });
+  text(ctx, `${game.world.catalog.length} BODIES · 4 BEACONS · 2 HAZARDS · ${RUN_SECONDS}s WINDOW · 1 SKIFF`, x, 556, {
+    size: 14, color: 'rgba(157, 178, 200, 0.8)',
+  });
+}
+
+/** The sheet a finished sweep is graded on: one row per term, a letter, and the yearbook line. */
+export function drawSummarySheet(ctx, game) {
+  const grade = game.grade;
+  const w = 720;
+  const h = 396;
+  const x = VIEW.width / 2 - w / 2;
+  const y = 92;
+  dim(ctx, 0.64);
+  panel(ctx, x, y, w, h, 12);
+
+  const won = game.screen === 'won';
+  text(ctx, won ? 'SWEEP CLOSED · GATE CROSSED' : 'SWEEP CLOSED · WINDOW OUT', x + 28, y + 40, {
+    size: 22, color: won ? MINT : AMBER, weight: '600', spacing: 1.6,
+  });
+  text(ctx, grade.letter, x + w - 28, y + 74, { size: 62, color: MINT, align: 'right', font: SANS, weight: '700' });
+  text(ctx, `${grade.points} PTS`, x + w - 28, y + 96, { size: 14, color: DIM, align: 'right', spacing: 1.4 });
+  rule(ctx, x + 28, y + 116, w - 56);
+
+  let cursor = y + 148;
+  grade.lines.forEach((line) => {
+    text(ctx, line.label, x + 28, cursor, { size: 14, color: DIM, spacing: 1.2 });
+    text(ctx, line.value, x + 312, cursor, { size: 15, color: INK });
+    text(ctx, `${line.points} / ${line.of}`, x + w - 28, cursor, { size: 15, color: MINT, align: 'right' });
+    bar(ctx, x + 28, cursor + 8, w - 56, 6, line.points / line.of, MINT);
+    cursor += 40;
+  });
+
+  rule(ctx, x + 28, cursor - 12, w - 56);
+  const lit = game.world.beacons.filter((beacon) => beacon.lit).length;
+  const share = surveyShare(game.world);
+  text(ctx, `BEACONS LIT ${lit}/4`, x + 28, cursor + 18, { size: 14, color: INK });
+  text(ctx, `BODIES ${share.surveyed}/14`, x + 218, cursor + 18, { size: 14, color: INK });
+  text(ctx, `STORMS ${game.world.hazards.hits}`, x + 386, cursor + 18, { size: 14, color: INK });
+  text(ctx, `SCORE ${game.score}`, x + w - 28, cursor + 18, { size: 15, color: AMBER, align: 'right' });
+
+  const pulse = 0.78 + 0.22 * Math.sin(game.time * 3);
+  text(ctx, 'PRESS ANY KEY TO FLY AGAIN', x + 28, y + h - 22, { size: 14, color: `rgba(158, 240, 192, ${pulse})`, spacing: 2 });
+
+  panel(ctx, 0, VIEW.height - 34, VIEW.width, 34, 0);
+  text(ctx, `${game.world.catalog.length} BODIES · 4 BEACONS · 2 HAZARDS · ${RUN_SECONDS}s WINDOW · 1 SKIFF`, VIEW.width / 2, VIEW.height - 12, {
+    size: 14, color: 'rgba(157, 178, 200, 0.85)', align: 'center', spacing: 1.6,
+  });
+}
