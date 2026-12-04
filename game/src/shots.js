@@ -66,6 +66,20 @@ function flyUntil(game, done, limit, mode = 'coast') {
   return done(game);
 }
 
+/** Fly straight at one target until `done` holds: used to stage an approach from the west. */
+function flyTo(game, target, done, limit) {
+  const steps = Math.ceil(limit / STEP);
+  for (let index = 0; index < steps; index += 1) {
+    if (done(game)) return true;
+    game.time += STEP;
+    const distance = Math.hypot(target.x - game.ship.x, target.y - game.ship.y);
+    const input = game.heat.value >= 96 ? { x: 0, y: 0 } : steer(game.ship, target);
+    stepGame(game, STEP, input);
+    if (game.screen !== 'play') break;
+  }
+  return done(game);
+}
+
 const litCount = (game) => game.world.beacons.filter((beacon) => beacon.lit).length;
 const surveyedCount = (game) => game.world.catalog.filter((body) => body.surveyed).length;
 
@@ -90,23 +104,33 @@ export function stageShot(name, game) {
   }
 
   if (name === 'cover') {
-    // Two surveys logged first, then a beacon held hard: a ring most of the way round, coils near
-    // their limit, ember already spent.
-    flyUntil(game, (state) => surveyedCount(state) >= 2, 45);
-    const ready = (state) => litCount(state) >= 2 && ringOf(state) >= 0.6 && state.heat.value >= 72;
-    if (!flyUntil(game, ready, 55, 'hold')) {
-      flyUntil(game, (state) => litCount(state) >= 2 && ringOf(state) >= 0.5, 20, 'hold');
-    }
-    fly(game, 0.05, 'hold');
+    // A rich run first, then a close pass on Beacon Three with a pulsar dead ahead: the hull fills a
+    // seventh of the frame, the ring is charging, and the aim line runs from the nose to the body.
+    // Stop the moment two beacons are lit and the hold can pay for the third — before the pilot
+    // lights it, so the ring can be caught half-charged.
+    const third = game.world.beacons[2];
+    flyUntil(game, (state) => litCount(state) >= 2 && state.ember >= third.cost + 2 && surveyedCount(state) >= 1, 70);
+    const beacon = third;
+    const body = game.world.catalog.find((entry) => entry.id === 'bell');
+    // Approach Beacon Three from due south: the nose points north, the pulsar sits 90 units dead
+    // ahead, and the hull stands upright in frame so its full length reads.
+    flyTo(game, { x: beacon.x, y: beacon.y + 250 }, (state) => Math.hypot(beacon.x - state.ship.x, beacon.y + 250 - state.ship.y) < 26, 26);
+    flyTo(game, beacon, (state) => beacon.ring >= 0.62, 30);
+    game.ship.angle = Math.atan2(body.y - game.ship.y, body.x - game.ship.x);
+    game.ship.thrusting = true;
+    game.routeTarget = body;
+    game.zoom = 2;
     return;
   }
 
   if (name === 'encounter') {
-    // Stop just after a storm takes the ring, then bring the coils back into the red for the frame.
-    flyUntil(game, (state) => surveyedCount(state) >= 2, 45);
-    const hit = flyUntil(game, (state) => state.banner?.text.startsWith('ION STORM'), 70, 'hold');
-    if (!hit) flyUntil(game, (state) => state.banner?.text.startsWith('ION STORM'), 24, 'hold');
-    flyUntil(game, (state) => state.banner !== null && state.heat.value >= 76, 2.2, 'hold');
+    // Park the skiff on Storm A's patrol line and wait: the frame is the step the storm takes the
+    // ring, with the impact ring still on screen and the coils thrown into the red by it.
+    flyUntil(game, (state) => surveyedCount(state) >= 1, 40);
+    const spot = { x: 1000, y: 760 };
+    const hit = flyTo(game, spot, (state) => Boolean(state.banner?.text.startsWith('ION STORM')), 55);
+    if (!hit) flyTo(game, { x: 1040, y: 700 }, (state) => Boolean(state.banner?.text.startsWith('ION STORM')), 30);
+    game.zoom = 1.45;
     return;
   }
 

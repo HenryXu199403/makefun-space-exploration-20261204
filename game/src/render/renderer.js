@@ -14,14 +14,15 @@ const CHART_CENTER = { x: WORLD.width / 2, y: WORLD.height / 2, sx: VIEW.width /
 /** The camera for this frame: the skiff-centred flight view, or the whole chart in cosmo view. */
 export function cameraFor(game) {
   if (game.view === 'chart') return { ...CHART_CENTER, zoom: CHART_ZOOM };
-  const halfW = VIEW.width / 2;
-  const halfH = VIEW.height / 2;
+  const zoom = game.zoom ?? 1;
+  const halfW = VIEW.width / (2 * zoom);
+  const halfH = VIEW.height / (2 * zoom);
   return {
     x: Math.min(Math.max(game.ship.x, halfW), WORLD.width - halfW),
     y: Math.min(Math.max(game.ship.y, halfH), WORLD.height - halfH),
-    sx: halfW,
-    sy: halfH,
-    zoom: 1,
+    sx: VIEW.width / 2,
+    sy: VIEW.height / 2,
+    zoom,
   };
 }
 
@@ -67,7 +68,7 @@ export function createRenderer(canvas) {
       ctx.translate(cam.sx, cam.sy);
       ctx.scale(cam.zoom, cam.zoom);
       ctx.translate(-cam.x, -cam.y);
-      drawChart(ctx, game, { route: game.view === 'ship' && game.screen === 'play' ? game.routeTarget : null });
+      drawChart(ctx, game, { route: game.screen === 'play' ? game.routeTarget : null });
       drawSkiff(ctx, game.ship, game);
       drawEffects(ctx, game);
       ctx.restore();

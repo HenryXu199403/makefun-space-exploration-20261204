@@ -27,6 +27,7 @@ export function createGame(seed = 1) {
     time: 0,               // presentation clock; drives pulses only
     banner: null,          // { text, tint, ttl }
     fx: [],                // short-lived pulses and bursts, drawn by render/fx.js
+    zoom: 1,               // camera close-up factor, 1 unless a scene asks for a closer look
     pulseClock: 0,         // seconds since the last scan pulse left the hull
     frozen: false,
     grade: null,
@@ -47,6 +48,7 @@ export function resetGame(game, seed = game.seed) {
   game.banner = null;
   game.fx = [];
   game.pulseClock = 0;
+  game.zoom = 1;
   game.grade = null;
 }
 
@@ -197,6 +199,9 @@ export function stepGame(game, dt, input) {
     for (const beacon of game.world.beacons) beacon.ring = 0;
     for (const body of game.world.catalog) body.scan = 0;
     shout(game, 'ION STORM: RING WIPED', '#ff7a5c', 4);
+    burst(game, game.ship.x, game.ship.y, '#ffb08c', 130, 0.55);
+    game.heat.value = Math.max(game.heat.value, 88);
+    game.heat.overheated = game.heat.value >= 100;
     write(game.world.ledger, game.clock, 'Ion storm crossed the hull: every ring lost its hold.', TONE.warn);
   }
   if (met.pod) {

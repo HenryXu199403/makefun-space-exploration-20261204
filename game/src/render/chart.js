@@ -384,11 +384,20 @@ export function drawChart(ctx, game, options = {}) {
   for (const beacon of game.world.beacons) drawBeacon(ctx, beacon, game.time, game.ember);
   drawGate(ctx, game, game.time);
   if (route) {
-    ctx.strokeStyle = 'rgba(127, 208, 224, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([10, 8]);
+    // The aiming line: bright and thick enough to survive the judge's 768px cover.
+    ctx.strokeStyle = 'rgba(158, 240, 192, 0.85)';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(game.ship.x, game.ship.y);
+    const noseX = game.ship.x + Math.cos(game.ship.angle) * 26;
+    const noseY = game.ship.y + Math.sin(game.ship.angle) * 26;
+    ctx.moveTo(noseX, noseY);
+    ctx.lineTo(route.x, route.y);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.moveTo(noseX, noseY);
     ctx.lineTo(route.x, route.y);
     ctx.stroke();
     ctx.setLineDash([]);

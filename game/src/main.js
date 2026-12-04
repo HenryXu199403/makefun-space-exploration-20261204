@@ -46,6 +46,7 @@ function createInput() {
 function start() {
   const canvas = document.getElementById('game');
   const status = document.getElementById('status');
+  const verdict = document.getElementById('verdict');
   const game = createGame(1);
   const renderer = createRenderer(canvas);
   const input = createInput();
@@ -54,6 +55,11 @@ function start() {
   if (shot) {
     stageShot(shot, game);
     game.frozen = true;
+    // A finished scene writes its verdict now, not on the first frame, so a headless run can wait
+    // for the end-sheet text before it takes the picture.
+    if (verdict && (game.screen === 'won' || game.screen === 'lost') && game.grade) {
+      verdict.textContent = `GRADE ${game.grade.letter} · GRADE POINTS ${game.grade.points} · RUN SCORE ${game.score}`;
+    }
   }
 
   const restart = () => {
@@ -93,6 +99,9 @@ function start() {
       }
     }
     renderer.draw(game);
+    if (verdict && (game.screen === 'won' || game.screen === 'lost') && !verdict.textContent && game.grade) {
+      verdict.textContent = `GRADE ${game.grade.letter} · GRADE POINTS ${game.grade.points} · RUN SCORE ${game.score}`;
+    }
 
     if (now - announced > 700) {
       announced = now;

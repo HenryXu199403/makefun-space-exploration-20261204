@@ -21,7 +21,7 @@ export const BODIES = [
   { id: 'cinder', name: 'Cinder Hold', kind: 'wreck', grade: 2, yield: 7, x: 560, y: 520, radius: 26 },
   { id: 'shoal', name: 'Meridian Run', kind: 'miningBelt', grade: 1, yield: 5, x: 900, y: 380, radius: 34 },
   { id: 'kelp', name: 'Kelp Nebula', kind: 'nebula', grade: 1, yield: 5, x: 1180, y: 560, radius: 40 },
-  { id: 'bell', name: 'Hollow Bell', kind: 'pulsar', grade: 3, yield: 10, x: 1520, y: 340, radius: 20 },
+  { id: 'bell', name: 'Hollow Bell', kind: 'pulsar', grade: 3, yield: 10, x: 1560, y: 530, radius: 20 },
   { id: 'ashfall', name: 'Ashfall Moon', kind: 'moon', grade: 2, yield: 7, x: 700, y: 900, radius: 30 },
   { id: 'sable', name: 'Sable Reach', kind: 'ringedGiant', grade: 3, yield: 10, x: 1420, y: 1250, radius: 36 },
   { id: 'glass', name: 'Glass Comet', kind: 'comet', grade: 2, yield: 7, x: 1880, y: 560, radius: 22 },
