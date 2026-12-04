@@ -77,9 +77,11 @@ export function createRenderer(canvas) {
       // view they are kept to the part of the chart no panel covers, so nothing prints through a
       // panel.
       const clear =
-        game.view === 'ship'
-          ? (point) => point.x > 272 && point.x < 762 && point.y > 66 && point.y < 464
-          : () => true;
+        game.zoom !== 1
+          ? () => false
+          : game.view === 'ship'
+            ? (point) => point.x > 272 && point.x < 762 && point.y > 66 && point.y < 464
+            : () => true;
       for (const label of chartLabels(game)) {
         const point = project(label.x, label.y);
         if (point.x < -60 || point.x > VIEW.width + 60 || point.y < 0 || point.y > VIEW.height) continue;

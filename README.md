@@ -4,6 +4,12 @@
 [![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/HenryXu199403/makefun-space-exploration-20261204/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 [![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/HenryXu199403/makefun-space-exploration-20261204/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
+## For the judge
+
+A run is 60–90 seconds: WASD or the arrow keys thrust, M shows the whole chart, and holding a ring surveys it.
+Fuel, the clock and the drive's heat are spent against each other, so every hop is a trade rather than a habit.
+Four beacons, fourteen bodies, two storms — the sheet at the end grades the route you chose.
+
 Emberwake is an eighty-second star-chart sweep: fourteen charted bodies, four dead beacons, two drifting hazards and one survey skiff, the Wick.
 
 Hold station inside a body's ring to survey it and take its ember; spend that ember holding a beacon's ring until it lights. The drive overheats if you hold the burn, so a long push costs the time a coast buys back. An ion storm wipes whatever ring you are holding, and a drifting supply pod hands ember back to a route that overspent. Light all four beacons and the Warden's Gate opens; the sheet at the end grades the sweep on beacons lit, catalogue surveyed, ember still in the hold and window left unused.

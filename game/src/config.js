@@ -38,5 +38,5 @@ export const DOCK = {
   bodyRing: 34,       // how close to a catalogued body its scan opens
   beaconSeconds: 2.0, // held inside the ring to light a beacon
   bodySeconds: 2.4,   // held inside the ring to log a body
-  decay: 1.2,         // per second the ring slips back once you drift out
+  decay: 0.6,         // per second the ring slips back once you drift out
 };

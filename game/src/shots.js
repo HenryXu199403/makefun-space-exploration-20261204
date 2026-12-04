@@ -111,15 +111,25 @@ export function stageShot(name, game) {
     const third = game.world.beacons[2];
     flyUntil(game, (state) => litCount(state) >= 2 && state.ember >= third.cost + 2 && surveyedCount(state) >= 1, 70);
     const beacon = third;
-    const body = game.world.catalog.find((entry) => entry.id === 'bell');
+    // Survey Kelp Nebula on the way in, so the discovery card names a real body with its real
+    // grade and yield.
+    const kelp = game.world.catalog.find((entry) => entry.id === 'kelp');
+    const planet = game.world.catalog.find((entry) => entry.id === 'sable');
+    flyTo(game, kelp, (state) => kelp.surveyed, 26);
+    const body = planet;
     // Approach Beacon Three from due south: the nose points north, the pulsar sits 90 units dead
     // ahead, and the hull stands upright in frame so its full length reads.
     flyTo(game, { x: beacon.x, y: beacon.y + 250 }, (state) => Math.hypot(beacon.x - state.ship.x, beacon.y + 250 - state.ship.y) < 26, 26);
-    flyTo(game, beacon, (state) => beacon.ring >= 0.62, 30);
+    // Hold station at the ring's lower rim: the ring then reads as being on the beacon ahead, not
+    // drawn around the hull.
+    flyTo(game, beacon, () => beacon.ring >= 0.62, 26);
     game.ship.angle = Math.atan2(body.y - game.ship.y, body.x - game.ship.x);
     game.ship.thrusting = true;
     game.routeTarget = body;
     game.zoom = 2;
+    if (kelp.surveyed) {
+      game.card = { title: 'KELP NEBULA SURVEYED', grade: kelp.grade, gain: kelp.yield, ttl: 9 };
+    }
     return;
   }
 
@@ -130,6 +140,8 @@ export function stageShot(name, game) {
     const spot = { x: 1000, y: 760 };
     const hit = flyTo(game, spot, (state) => Boolean(state.banner?.text.startsWith('ION STORM')), 55);
     if (!hit) flyTo(game, { x: 1040, y: 700 }, (state) => Boolean(state.banner?.text.startsWith('ION STORM')), 30);
+    game.bigBanner = true;
+    game.card = null;
     game.zoom = 1.45;
     return;
   }

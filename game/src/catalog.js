@@ -23,7 +23,7 @@ export const BODIES = [
   { id: 'kelp', name: 'Kelp Nebula', kind: 'nebula', grade: 1, yield: 5, x: 1180, y: 560, radius: 40 },
   { id: 'bell', name: 'Hollow Bell', kind: 'pulsar', grade: 3, yield: 10, x: 1560, y: 530, radius: 20 },
   { id: 'ashfall', name: 'Ashfall Moon', kind: 'moon', grade: 2, yield: 7, x: 700, y: 900, radius: 30 },
-  { id: 'sable', name: 'Sable Reach', kind: 'ringedGiant', grade: 3, yield: 10, x: 1420, y: 1250, radius: 36 },
+  { id: 'sable', name: 'Sable Reach', kind: 'ringedGiant', grade: 3, yield: 10, x: 1560, y: 545, radius: 50 },
   { id: 'glass', name: 'Glass Comet', kind: 'comet', grade: 2, yield: 7, x: 1880, y: 560, radius: 22 },
   { id: 'verge', name: 'Twin Verge', kind: 'binary', grade: 3, yield: 10, x: 2050, y: 900, radius: 24 },
   { id: 'reliquary', name: 'Reliquary', kind: 'relay', grade: 1, yield: 5, x: 980, y: 1180, radius: 22 },

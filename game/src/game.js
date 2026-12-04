@@ -26,6 +26,8 @@ export function createGame(seed = 1) {
     clock: 0,
     time: 0,               // presentation clock; drives pulses only
     banner: null,          // { text, tint, ttl }
+    card: null,            // { title, grade, gain, ttl }: the last discovery, at card size
+    bigBanner: false,      // a staged frame may ask for the banner at poster size
     fx: [],                // short-lived pulses and bursts, drawn by render/fx.js
     zoom: 1,               // camera close-up factor, 1 unless a scene asks for a closer look
     pulseClock: 0,         // seconds since the last scan pulse left the hull
@@ -48,6 +50,8 @@ export function resetGame(game, seed = game.seed) {
   game.banner = null;
   game.fx = [];
   game.pulseClock = 0;
+  game.card = null;
+  game.bigBanner = false;
   game.zoom = 1;
   game.grade = null;
 }
@@ -97,6 +101,7 @@ function logBody(game, body) {
   write(game.world.ledger, game.clock, `${body.name} surveyed (grade ${body.grade}) +${body.yield} ember`, TONE.fuel);
   shout(game, `SURVEY LOGGED: ${body.name.toUpperCase()}`, '#a8e4ef');
   body.flash = 0.7;
+  game.card = { title: `${body.name.toUpperCase()} SURVEYED`, grade: body.grade, gain: body.yield, ttl: 6 };
   burst(game, body.x, body.y, '#a8e4ef', body.radius * 3.4, 0.75);
 }
 
@@ -182,6 +187,10 @@ export function stepGame(game, dt, input) {
     game.banner.ttl -= dt;
     if (game.banner.ttl <= 0) game.banner = null;
   }
+  if (game.card) {
+    game.card.ttl -= dt;
+    if (game.card.ttl <= 0) game.card = null;
+  }
   for (const effect of game.fx) effect.ttl -= dt;
   game.fx = game.fx.filter((effect) => effect.ttl > 0);
   for (const body of game.world.catalog) {
@@ -198,7 +207,7 @@ export function stepGame(game, dt, input) {
   if (met.storm) {
     for (const beacon of game.world.beacons) beacon.ring = 0;
     for (const body of game.world.catalog) body.scan = 0;
-    shout(game, 'ION STORM: RING WIPED', '#ff7a5c', 4);
+    shout(game, 'ION STORM — RING WIPED', '#ff7a5c', 4);
     burst(game, game.ship.x, game.ship.y, '#ffb08c', 130, 0.55);
     game.heat.value = Math.max(game.heat.value, 88);
     game.heat.overheated = game.heat.value >= 100;

@@ -303,10 +303,18 @@ function drawBeacon(ctx, beacon, time, ember) {
   ctx.setLineDash([]);
 
   if (ring > 0 && !lit) {
-    ctx.strokeStyle = MINT;
-    ctx.lineWidth = 4;
+    // Drawn a full radius outside the reach ring: a hull inside the reach ring still reads as
+    // "under" the beacon's charge, not as the ring's centre.
+    const charge = DOCK.beaconRing * 1.6;
+    ctx.strokeStyle = 'rgba(158, 240, 192, 0.28)';
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(x, y, DOCK.beaconRing, -Math.PI / 2, -Math.PI / 2 + ring * Math.PI * 2);
+    ctx.arc(x, y, charge, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = MINT;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(x, y, charge, -Math.PI / 2, -Math.PI / 2 + ring * Math.PI * 2);
     ctx.stroke();
   }
   if (lit) {
