@@ -307,6 +307,88 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+
+/* ---------------------------------------------------------------- the route choice */
+
+/**
+ * The two errands in reach, side by side: what each one costs and how far it is. Both cards use the
+ * same type size for the cost, and a line runs from the hull to each card, so the frame reads as a
+ * choice between two live options rather than a list of one.
+ */
+function choiceCards(ctx, game) {
+  const remaining = Math.max(0, RUN_SECONDS - game.clock);
+  const reach = Math.max(220, remaining * 120);
+  const options = [];
+
+  for (const beacon of game.world.beacons) {
+    if (beacon.lit || game.ember < beacon.cost) continue;
+    options.push({ name: beacon.name, cost: beacon.cost, x: beacon.x, y: beacon.y, kind: 'BEACON' });
+  }
+  for (const body of game.world.catalog) {
+    if (body.surveyed) continue;
+    options.push({ name: body.name, cost: 0, x: body.x, y: body.y, kind: 'SURVEY' });
+  }
+  for (const option of options) option.distance = Math.round(Math.hypot(option.x - game.ship.x, option.y - game.ship.y));
+  const inReach = options.filter((option) => option.distance <= reach).sort((a, b) => a.distance - b.distance);
+  if (inReach.length < 2) return;
+
+  const pair = inReach.slice(0, 2);
+  const width = 212;
+  const height = 96;
+  const gap = 26;
+  const total = width * 2 + gap;
+  const left = VIEW.width / 2 - total / 2;
+  const top = 196;
+
+  const hull = game.project(game.ship.x, game.ship.y);
+  // The cards first, then a tie from the hull to each one: two ties mean two live options.
+  pair.forEach((option, index) => {
+    const x = left + index * (width + gap);
+    panel(ctx, x, top, width, height, 10);
+    ctx.strokeStyle = index === 0 ? 'rgba(240, 180, 107, 0.85)' : 'rgba(127, 208, 224, 0.85)';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, x, top, width, height, 10);
+    ctx.stroke();
+
+    // Three lines exactly: the target, what it costs, how far it is.
+    let name = option.name.toUpperCase();
+    while (name.length > 4 && measure(ctx, name, 15, SANS) > width - 24) name = name.slice(0, -2);
+    text(ctx, name, x + 12, top + 28, { size: 15, color: INK, font: SANS, weight: '600' });
+    // One size for both costs, so neither reads as the preferred one.
+    text(ctx, `EMBER ${option.cost}`, x + 12, top + 62, { size: 22, color: option.cost > 0 ? AMBER : MINT, weight: '600' });
+    text(ctx, `${option.distance}u AWAY`, x + 12, top + 84, { size: 14, color: DIM });
+  });
+  pair.forEach((option, index) => {
+    const x = left + index * (width + gap);
+    const targetX = x + width / 2;
+    ctx.strokeStyle = index === 0 ? 'rgba(240, 180, 107, 0.9)' : 'rgba(127, 208, 224, 0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([7, 5]);
+    const dx = targetX - hull.x;
+    const dy = top + height - hull.y;
+    const length = Math.hypot(dx, dy) || 1;
+    ctx.beginPath();
+    // Start at the hull's edge, not its centre, so the tie leaves the ship rather than crossing it.
+    ctx.moveTo(hull.x + (dx / length) * 20, hull.y + (dy / length) * 20);
+    ctx.lineTo(targetX, top + height);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = index === 0 ? '#f0b46b' : '#7fd0e0';
+    ctx.beginPath();
+    ctx.arc(targetX, top + height, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+/** Width of a string at a size, for cutting a name into its card. */
+function measure(ctx, value, size, font) {
+  ctx.save();
+  ctx.font = `400 ${size}px ${font}`;
+  const width = ctx.measureText(value).width;
+  ctx.restore();
+  return width;
+}
+
 /* ---------------------------------------------------------------- banner and edge arrows */
 
 function banner(ctx, game) {
@@ -349,8 +431,11 @@ export function drawHud(ctx, game) {
   ledgerPanel(ctx, game);
   discoveryCard(ctx, game);
   notesPanel(ctx, game);
+  if (game.view === 'ship') {
+    edgeMarkers(ctx, game);
+    choiceCards(ctx, game);
+  }
   banner(ctx, game);
-  if (game.view === 'ship') edgeMarkers(ctx, game);
 }
 
 /** The chart-view interface: the strip, one legend line, and the way back. */
