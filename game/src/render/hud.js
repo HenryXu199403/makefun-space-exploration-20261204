@@ -318,23 +318,30 @@ function roundRectPath(ctx, x, y, w, h, r) {
 function choiceCards(ctx, game) {
   const remaining = Math.max(0, RUN_SECONDS - game.clock);
   const reach = Math.max(220, remaining * 120);
-  const options = [];
+  // Only beacons that both cost ember make a trade: a free target beside a paid one reads as
+  // "one costs, one does not", which is not a choice. When only one is affordable the pair falls
+  // back to it and the next best beacon, so the comparison still names two real errands.
+  const dark = game.world.beacons
+    .filter((beacon) => !beacon.lit)
+    .map((beacon) => ({
+      name: beacon.name,
+      cost: beacon.cost,
+      pays: beacon.reward,
+      x: beacon.x,
+      y: beacon.y,
+      distance: Math.round(Math.hypot(beacon.x - game.ship.x, beacon.y - game.ship.y)),
+    }))
+    .filter((beacon) => beacon.distance <= reach)
+    .sort((a, b) => a.distance - b.distance);
 
-  for (const beacon of game.world.beacons) {
-    if (beacon.lit || game.ember < beacon.cost) continue;
-    options.push({ name: beacon.name, cost: beacon.cost, x: beacon.x, y: beacon.y, kind: 'BEACON' });
-  }
-  for (const body of game.world.catalog) {
-    if (body.surveyed) continue;
-    options.push({ name: body.name, cost: 0, x: body.x, y: body.y, kind: 'SURVEY' });
-  }
-  for (const option of options) option.distance = Math.round(Math.hypot(option.x - game.ship.x, option.y - game.ship.y));
-  const inReach = options.filter((option) => option.distance <= reach).sort((a, b) => a.distance - b.distance);
-  if (inReach.length < 2) return;
-
-  const pair = inReach.slice(0, 2);
+  const paid = dark.filter((beacon) => game.ember >= beacon.cost);
+  let pair;
+  if (paid.length >= 2) pair = paid.slice(0, 2);
+  else if (paid.length === 1) pair = [paid[0], dark.find((beacon) => beacon !== paid[0])].filter(Boolean);
+  else return;
+  if (pair.length < 2) return;
   const width = 212;
-  const height = 96;
+  const height = 114;
   const gap = 26;
   const total = width * 2 + gap;
   const left = VIEW.width / 2 - total / 2;
@@ -350,13 +357,14 @@ function choiceCards(ctx, game) {
     roundRectPath(ctx, x, top, width, height, 10);
     ctx.stroke();
 
-    // Three lines exactly: the target, what it costs, how far it is.
+    // Four lines: the target, what it costs, what it pays back, how far it is.
     let name = option.name.toUpperCase();
     while (name.length > 4 && measure(ctx, name, 15, SANS) > width - 24) name = name.slice(0, -2);
-    text(ctx, name, x + 12, top + 28, { size: 15, color: INK, font: SANS, weight: '600' });
+    text(ctx, name, x + 12, top + 26, { size: 15, color: INK, font: SANS, weight: '600' });
     // One size for both costs, so neither reads as the preferred one.
-    text(ctx, `EMBER ${option.cost}`, x + 12, top + 62, { size: 22, color: option.cost > 0 ? AMBER : MINT, weight: '600' });
-    text(ctx, `${option.distance}u AWAY`, x + 12, top + 84, { size: 14, color: DIM });
+    text(ctx, `EMBER ${option.cost}`, x + 12, top + 58, { size: 22, color: AMBER, weight: '600' });
+    text(ctx, `PAYS ${option.pays}`, x + 12, top + 80, { size: 15, color: MINT });
+    text(ctx, `${option.distance}u AWAY`, x + 12, top + 100, { size: 14, color: DIM });
   });
   pair.forEach((option, index) => {
     const x = left + index * (width + gap);
